@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maré Finanças | Dashboard Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: #020617;
+            color: #f8fafc; 
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .mare-glass { 
+            background: rgba(15, 23, 42, 0.8); 
+            backdrop-filter: blur(20px); 
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+        }
+        .btn-mare {
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            transition: all 0.3s ease;
+        }
+        /* BOTÃO MERCADO PAGO MODERNO */
+        .btn-mercado-pago {
+            background: #009EE3;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 15px 30px -10px rgba(0, 158, 227, 0.4);
+        }
+        .btn-mercado-pago:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -12px rgba(0, 158, 227, 0.6);
+            background: #0089C7;
+        }
+        .btn-mercado-pago::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: all 0.6s;
+        }
+        .btn-mercado-pago:hover::before {
+            left: 100%;
+        }
+
+        .card-stats {
+            background: rgba(30, 41, 59, 0.4);
+            border-left: 4px solid transparent;
+        }
+        .chart-container { position: relative; height: 180px; width: 100%; }
+        .percentage-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        footer { margin-top: auto; }
+    </style>
+</head>
+<body class="bg-slate-950">
+
+    <div class="container mx-auto px-4 py-6 flex-grow">
+        <nav class="flex justify-between items-center mb-10">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 btn-mare rounded-xl flex items-center justify-center shadow-lg">
+                    <i class="fas fa-chart-pie text-white text-lg"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight">Maré <span class="text-sky-400">Finanças</span></h1>
+            </div>
+            <button onclick="limparDados()" class="text-xs font-bold text-red-400 hover:text-red-300 transition">LIMPAR TUDO</button>
+        </nav>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-4 space-y-6">
+                <div class="mare-glass p-6 rounded-[2rem]">
+                    <h3 class="text-lg font-bold mb-4 flex items-center gap-2">Nova Operação</h3>
+                    <form id="form-financeiro" class="space-y-4">
+                        <input type="text" id="campo-desc" placeholder="Descrição" class="w-full bg-slate-800 border-none rounded-xl p-3 outline-none focus:ring-2 focus:ring-sky-500 transition" required>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" id="campo-valor" step="0.01" placeholder="Valor" class="w-full bg-slate-800 border-none rounded-xl p-3 outline-none focus:ring-2 focus:ring-sky-500 transition" required>
+                            <select id="campo-tipo" class="w-full bg-slate-800 border-none rounded-xl p-3 outline-none focus:ring-2 focus:ring-sky-500 transition">
+                                <option value="entrada">Receita</option>
+                                <option value="saida">Despesa</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full btn-mare text-white font-bold py-3 rounded-xl shadow-lg">Registrar</button>
+                    </form>
+                </div>
+
+                <div class="mare-glass p-6 rounded-[2rem]">
+                    <h3 class="text-center text-sm font-bold text-slate-400 mb-4 uppercase">Distribuição %</h3>
+                    <div class="chart-container">
+                        <canvas id="chartPorcentagem"></canvas>
+                        <div class="percentage-label">
+                            <p id="perc-valor" class="text-2xl font-black text-white">0%</p>
+                            <p class="text-[10px] text-slate-500 uppercase">Gasto</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="card-stats p-6 rounded-2xl border-emerald-500 bg-slate-900/50">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Entradas</p>
+                        <h2 id="display-entradas" class="text-xl font-bold text-emerald-400">R$ 0,00</h2>
+                    </div>
+                    <div class="card-stats p-6 rounded-2xl border-rose-500 bg-slate-900/50">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Saídas</p>
+                        <h2 id="display-saidas" class="text-xl font-bold text-rose-500">R$ 0,00</h2>
+                    </div>
+                    <div class="card-stats p-6 rounded-2xl border-sky-500 bg-slate-800">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Saldo</p>
+                        <h2 id="display-saldo" class="text-xl font-bold text-sky-400">R$ 0,00</h2>
+                    </div>
+                </div>
+
+                <div class="mare-glass rounded-[2rem] overflow-hidden">
+                    <div class="p-6 border-b border-slate-800 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-200 uppercase text-xs tracking-widest">Histórico de Maré</h3>
+                        <span id="contador-lista" class="text-[10px] text-slate-500 font-bold uppercase">0 Itens</span>
+                    </div>
+                    <div class="max-h-[480px] overflow-y-auto">
+                        <table class="w-full">
+                            <tbody id="lista-transacoes" class="divide-y divide-slate-800/50">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="w-full py-14 px-4 bg-slate-900/40 border-t border-slate-800/60 mt-12 rounded-t-[3rem]">
+        <div class="container mx-auto text-center">
+            <h4 class="text-2xl font-extrabold mb-3 text-white tracking-tight">Gostou da Maré?</h4>
+            <p class="text-slate-400 text-sm mb-8 max-w-sm mx-auto leading-relaxed">
+                Ajude a manter este projeto gratuito e receba novas funcionalidades apoiando via <strong>Mercado Pago</strong>.
+            </p>
+            
+            <a href="https://mpago.la/1gyiWoq" target="_blank" 
+               class="btn-mercado-pago group inline-flex items-center gap-4 text-white px-10 py-4 rounded-2xl transition-all">
+                <div class="flex items-center justify-center bg-white/20 w-10 h-10 rounded-xl group-hover:bg-white/30 transition-colors">
+                    <i class="fas fa-heart text-lg animate-pulse"></i>
+                </div>
+                <div class="text-left">
+                    <p class="text-[10px] uppercase font-bold opacity-70 leading-none mb-1">Quero apoiar</p>
+                    <p class="text-lg font-extrabold leading-none">Mercado Pago</p>
+                </div>
+                <i class="fas fa-chevron-right ml-2 opacity-50 group-hover:translate-x-1 transition-transform"></i>
+            </a>
+
+            <div class="mt-12 flex justify-center items-center gap-6 opacity-30 grayscale hover:grayscale-0 transition-all duration-500">
+                <i class="fab fa-cc-visa text-2xl"></i>
+                <i class="fab fa-cc-mastercard text-2xl"></i>
+                <i class="fas fa-pix text-xl"></i>
+            </div>
+
+            <div class="mt-8 text-slate-600 text-[10px] font-bold uppercase tracking-[0.3em]">
+                Maré Finanças &copy; 2026 • Gestão Inteligente
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let dados = JSON.parse(localStorage.getItem('mare_db_v2')) || [];
+        const form = document.getElementById('form-financeiro');
+        let chartPerc;
+
+        function refresh() {
+            const lista = document.getElementById('lista-transacoes');
+            lista.innerHTML = '';
+            let entradas = 0; let saidas = 0;
+
+            [...dados].reverse().forEach((item, index) => {
+                const valorNum = parseFloat(item.valor);
+                const originalIdx = dados.length - 1 - index;
+                if(item.tipo === 'entrada') entradas += valorNum; else saidas += valorNum;
+
+                lista.innerHTML += `
+                    <tr class="hover:bg-slate-800/30 transition-all group">
+                        <td class="p-5 font-semibold text-slate-300 italic">"${item.desc}"</td>
+                        <td class="p-5">
+                            <span class="font-bold ${item.tipo === 'entrada' ? 'text-emerald-400' : 'text-rose-500'}">
+                                ${item.tipo === 'entrada' ? '+' : '-'} R$ ${valorNum.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+                            </span>
+                        </td>
+                        <td class="p-5 text-right">
+                            <button onclick="deletar(${originalIdx})" class="text-slate-600 hover:text-rose-400 transition-colors p-2"><i class="fas fa-trash-alt"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('display-entradas').innerText = `R$ ${entradas.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            document.getElementById('display-saidas').innerText = `R$ ${saidas.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            document.getElementById('display-saldo').innerText = `R$ ${(entradas - saidas).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            document.getElementById('contador-lista').innerText = `${dados.length} ITENS`;
+
+            const percGasto = entradas > 0 ? Math.round((saidas / entradas) * 100) : 0;
+            document.getElementById('perc-valor').innerText = isFinite(percGasto) ? `${percGasto}%` : '0%';
+
+            localStorage.setItem('mare_db_v2', JSON.stringify(dados));
+            renderCharts(entradas, saidas);
+        }
+
+        function renderCharts(e, s) {
+            const ctxP = document.getElementById('chartPorcentagem').getContext('2d');
+            if (chartPerc) chartPerc.destroy();
+            chartPerc = new Chart(ctxP, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [e, s],
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { cutout: '85%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            dados.push({
+                id: Date.now(),
+                desc: document.getElementById('campo-desc').value,
+                valor: document.getElementById('campo-valor').value,
+                tipo: document.getElementById('campo-tipo').value
+            });
+            form.reset();
+            refresh();
+        });
+
+        function deletar(index) {
+            if(confirm("Deseja remover este registro?")) { dados.splice(index, 1); refresh(); }
+        }
+
+        function limparDados() {
+            if(confirm("ATENÇÃO: Isso apagará todos os seus dados. Continuar?")) { dados = []; refresh(); }
+        }
+
+        refresh();
+    </script>
+</body>
+</html>
